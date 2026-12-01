@@ -102,6 +102,9 @@ details.card p{margin-top:8px;color:var(--n8)}
 .cday{position:relative}.cday i{position:absolute;left:0;right:0;height:1px;background:var(--n2)}
 .evt{position:absolute;left:0;right:0;border:0;border-left:4px solid var(--c);border-radius:8px;background:color-mix(in srgb,var(--c) 18%,#fff);padding:5px 7px;text-align:left;font:500 12px/1.3 Inter,sans-serif;color:var(--n9);overflow:hidden;cursor:pointer;display:flex;flex-direction:column;gap:1px}
 .evt b{font-weight:700;font-size:13px}.evt span{color:var(--n6)}.evt em{font-style:normal;color:var(--n6);margin-top:4px}
+.evt.ex{border-left-style:dashed;background:#fff;box-shadow:inset 0 0 0 1px var(--n2)}
+.tyg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.tyg button{min-height:46px;border:1px solid var(--n2);border-radius:12px;background:#fff;font:600 15px Inter,sans-serif;color:var(--n9);display:flex;align-items:center;gap:8px;padding:0 12px;cursor:pointer;text-align:left}.tyg button.on{border-color:var(--s);background:var(--st)}
+.blk{display:grid;gap:8px}.blk>div{display:grid;grid-template-columns:58px minmax(0,1fr);gap:8px;align-items:start}.blk>div>span{font:800 15px Archivo,sans-serif;white-space:nowrap;padding-top:1px}.blk b{font-weight:600}.blk p{margin:2px 0 0;font-size:14px;color:#3A3D3F}
 .now{position:absolute;left:-4px;right:0;height:2px;background:var(--red)}.now::before{content:"";position:absolute;left:-4px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--red)}
 .row .dn{width:46px;flex:none;text-align:center}
 .row .dn b{display:block;font:800 22px/1 Archivo,sans-serif}
@@ -312,7 +315,7 @@ function tmpl(s){
   default:return{t:'Descanso',items:[['des','Descanso','Flexibilidad larga (20 min)',20,'flex']]};
  }
 }
-function getDay(s){const src=(S.mv&&S.mv[s])||s;if(s<START||s>END)return getDay0(s);return getDay0(src)}
+function getDay(s){const src=(S.mv&&S.mv[s])||s;if(s<START||s>END)return getDay0(s);const d=getDay0(src);if(S.off&&S.off[s]){const it=d.items.filter(x=>x[1]==='Fisio');return{t:it.length?'Fisio':'Día libre',items:it,free:true}}return d}
 function getDay0(s){
  if(s<START)return{t:'Aún no empieza',items:[],pre:true};
  if(s>END)return{t:'Plan completado',items:[],post:true};
@@ -370,7 +373,7 @@ const HANG=['En el roco: regleta de 20 mm, en semiarqueo o mano abierta. Nunca a
 const TESTST=['Empieza por una regleta grande y cómoda (unos 30 mm) y cuélgate 10 s con todo tu peso, en semiarqueo y con los hombros bajados','Si la aguantas limpia, descansa 3 min y pasa a la siguiente más pequeña (25 mm, 20 mm…)','Para cuando una regleta no te salga limpia los 10 s, o cuando notes que tendrías que ir al límite. No lo fuerces','Apunta la regleta más pequeña que aguantaste y, si puedes, saca una foto a la multipresa para usar siempre la misma','Si no aguantas 10 s ni en la más grande, apunta cuántos segundos aguantas en ella. También sirve'];
 // Estado
 const K='mi-escalada-v1';
-const def=()=>({mv:{},meal:{},u:0,done:{},times:{0:'19:00',1:'19:00',2:'19:00',3:'19:00',4:'19:00',5:'11:00',6:'11:00'},tov:{},climbs:[],hangs:[],tests:{roj0:'4'},neck:{},flex:{},food:{},per:[],clen:31,bw:60});
+const def=()=>({off:{},extra:{},mv:{},meal:{},u:0,done:{},times:{0:'19:00',1:'19:00',2:'19:00',3:'19:00',4:'19:00',5:'11:00',6:'11:00'},tov:{},climbs:[],hangs:[],tests:{roj0:'4'},neck:{},flex:{},food:{},per:[],clen:31,bw:60});
 let S=def();
 try{const r=JSON.parse(localStorage.getItem(K)||'null');if(r)S=Object.assign(def(),r)}catch(e){}
 const V={hk:'',mm:20,rpe:6,sec:'10',ex:null,tab:'hoy',hd:'',wk:0,ld:'',fd:'',c:'rojo',b:3,r:'top',open:{},sheet:null,perOk:false};
@@ -443,22 +446,82 @@ function hoy(){
  let cd='';
  if(!rest&&s===t){const n=new Date(),nm=n.getHours()*60+n.getMinutes(),a=toMin(tm);
   cd=nm<a?(a-nm>=60?`Empieza en ${Math.floor((a-nm)/60)} h ${(a-nm)%60} min`:`Empieza en ${a-nm} min`):nm<a+D?'En curso':'Ya ha pasado la hora: márcalo cuando lo hagas'}
- h+=`<div class="hero"><div class="lbl">${esc(lbl)} · ${D} min</div>`;
+ const XD=exOf(s).reduce((m,e)=>m+e.min,0);h+=`<div class="hero"><div class="lbl">${esc(lbl)}${D+XD?` · ${D+XD} min`:''}</div>`;
  if(!rest)h+=`<div class="tm"><span class="big">${esc(tm)}</span><span class="end">a ${hm(toMin(tm)+D)}</span><button class="edit" data-a="time" data-v="${s}">${IC.pen}Hora</button></div>${cd?`<div class="cd">${esc(cd)}</div>`:''}`;
- else h+=`<div class="tm"><span class="big" style="font-size:40px">Descanso</span></div>`;
+ else h+=`<div class="tm"><span class="big" style="font-size:40px">${d.free?'A tu aire':'Descanso'}</span></div>`;
  h+=`<div class="chips"><span class="chip">Semana ${w} · Bloque ${Math.ceil(w/4)}${w%4===0?' · Descarga':''}</span>${c?`<span class="chip">Día ${c.d} · ${esc(c.ph)}</span>`:''}<span class="chip">${dn} de ${d.items.length} hecho</span></div><div class="prog"><i style="width:${d.items.length?dn/d.items.length*100:0}%"></i></div></div>`;
  if(c&&c.ph==='Regla'&&c.d<=2&&d.items.some(i=>i[0]==='esf'))h+=`<div class="note"><b>Día ${c.d} de regla.</b> Si hay dolor o cansancio, haz el plan B: técnica con azules cómodos y sin multipresa.</div>`;
  if(d.note)h+=`<div class="note">${esc(d.note)}</div>`;
  h+=d.items.map((it,i)=>itemHtml(s,it,i)).join('');
+ exOf(s).forEach(e=>{const r=recFor(s,e.ty,e.min,e.t),k='x_'+e.id,op=V.open[k]!==false;
+  h+=`<div class="card it ${e.done?'on':''}"><button class="ck" data-a="xck" data-v="${s}" data-k="${esc(e.id)}" aria-pressed="${!!e.done}" aria-label="Marcar como hecho">${IC.ck}</button><div><div class="im"><span class="dot" style="background:${XT[e.ty][1]}"></span>Extra · ${esc(e.t)} · ${e.min} min</div><p><b>${esc(r.title)}</b></p><div class="acts">${e.ty==='esc'?`<button class="btn" data-a="logc" data-v="${s}">${IC.add}Registrar bloques</button>`:''}<button class="btn g" data-a="xop" data-v="${k}">${IC.info}${op?'Ocultar':'Qué hacer'}</button><button class="btn o" data-a="xdel" data-v="${s}" data-k="${esc(e.id)}">Quitar</button></div></div>${op?`<div class="how" style="grid-column:1/-1">${recHtml(r)}</div>`:''}</div>`});
+ if(d.free&&!exOf(s).length)h+=`<div class="note p">Día sin plan. Añade lo que te apetezca y la app te dice cómo encaja con el resto de la semana.</div>`;
+ h+=`<button class="btn full" data-a="xadd" data-v="${s}" style="margin:2px 0 6px">${IC.add}Añadir entreno a este día</button>`;
+ h+=S.off[s]?`<button class="btn g full" data-a="offd" data-v="${s}" style="margin:0 0 6px">Recuperar lo que tenía el plan</button>`:(d.items.some(x=>x[1]!=='Fisio')?`<button class="btn g full" data-a="offd" data-v="${s}" style="margin:0 0 6px">Quitar lo del plan y montarlo yo</button>`:'');
  const fk='flex_'+s,fo=V.open[fk];
  h+=`<h2>Cada noche</h2><div class="card it ${S.flex[s]?'on':''}"><button class="ck" data-a="flex" data-v="${s}" aria-pressed="${!!S.flex[s]}" aria-label="Marcar flexibilidad">${IC.ck}</button><div><div class="im"><span class="dot" style="background:${TY.mov[1]}"></span>Flexibilidad y cuello · 10 min</div><p>La rutina corta antes de dormir.</p><div class="acts"><button class="btn g" data-a="how" data-v="${fk}">${IC.info}${fo?'Ocultar':'Ver rutina'}</button></div></div>${fo?`<div class="how" style="grid-column:1/-1"><h3>Toca un ejercicio para verlo</h3>${exRows(FLEXG)}<small>Si pasas horas con pantalla: cada hora, 5 retracciones de barbilla y 5 de omóplatos.</small></div>`:''}</div>`;
  h+=`<div class="card"><div class="lab">¿Molestias de cuello este día?</div><div class="seg two"><button class="${S.neck[s]===true?'on':''}" data-a="neck" data-v="${s}" data-k="1">Sí</button><button class="${S.neck[s]===false?'on':''}" data-a="neck" data-v="${s}" data-k="0">No</button></div></div>`;
  if(WN[w])h+=`<details class="card"><summary>Notas de la semana ${w}<span>${IC.r}</span></summary><p>${esc(WN[w])}</p></details>`;
  return h;
 }
+const XT={esc:['Escalada','#6100C8'],pil:['Pilates','#7FDDE0'],fue:['Fuerza en casa','#181A1B'],mov:['Movilidad','#00C4C8'],car:['Cardio suave','#9B5CF0']};
+const XMIN=[20,30,45,60,90];
+const exOf=s=>(S.extra&&S.extra[s])||[];
+const dayHard=s=>getDay(s).items.some(x=>x[0]==='esf')||exOf(s).some(e=>e.ty==='esc'&&e.hard);
+const dayClimb=s=>getDay(s).items.some(x=>x[4]==='climb')||exOf(s).some(e=>e.ty==='esc');
+function recFor(s,ty,min,t){
+ const prev=add(s,-1),next=add(s,1),pd0=getDay(s),why=[],tips=[];let soft=false,ojo=false;
+ const fis=pd0.items.find(x=>x[1]==='Fisio'),fT=fis?toMin(timeOf(s)):null,before=fis&&toMin(t)<fT;
+ const c=cyc(s),regla=c&&c.ph==='Regla'&&c.d<=2,desc=weekOf(s)%4===0,neck=[0,1,2].some(k=>S.neck[add(s,-k)]===true);
+ const planClimb=pd0.items.some(x=>x[4]==='climb'),nT=getDay(next).t;
+ if(before)why.push('Tienes fisio a las '+timeOf(s)+': mejor llegar sin fatiga en hombros y cuello');
+ if(dayHard(next))why.push('Mañana toca '+lc(nT));
+ if(dayHard(prev))why.push('Ayer fue día duro');
+ if(desc)why.push('Semana de descarga');
+ if(regla)why.push('Día '+c.d+' de regla');
+ if(neck)why.push('Has tenido molestias de cuello estos días');
+ let title='',blocks=[];
+ if(ty==='esc'){
+  soft=before||dayHard(next)||dayHard(prev)||desc||regla||neck;
+  if(dayClimb(prev)&&dayClimb(add(s,-2))){soft=true;ojo=true;why.push('Sería el tercer día seguido escalando')}
+  if(planClimb){ojo=true;soft=true;why.push('Ya tienes escalada hoy en el plan: esto sería una segunda sesión')}
+  if(before&&!ojo)tips.push('Si puedes, déjalo para después de la fisio. Antes, mejor movilidad o cardio suave.');
+  let m=soft?Math.min(min,60):min;if(soft&&min>60)tips.push('Hoy no pasaría de 60 min.');
+  const w=m>=45?15:8;blocks.push([m>=45?'Calentamiento':'Calentamiento corto',w,m>=45?'La rutina de siempre: movilidad y escápula':'Gato-vaca, aperturas con goma y dominadas escapulares']);
+  let r=m-w;const cl=r>=40?10:0;r-=cl;
+  if(soft){title='Escalada técnica suave';blocks.push(['Técnica',r,'Azules cómodos con un solo foco: pies silenciosos y cadera pegada. Sin rojos ni multipresa.'])}
+  else{title='Escalada de volumen';blocks.push(['Bloques fáciles',Math.min(10,r),'Sube de dificultad poco a poco']);if(r>10)blocks.push(['Volumen',r-10,'Azules de 4–5 barras de estilos que evitas (desplomes, regletas). Si te ves bien, 1–2 rojos de 1–2 barras. Sin multipresa: los dedos ya tienen su día.'])}
+  if(cl)blocks.push(['Cierre',cl,'Desescalar 3 bloques fáciles y extensores con goma']);
+ }else if(ty==='pil'){
+  soft=before||dayHard(next)||neck;title=soft?'Pilates suave':'Pilates';
+  blocks.push(['Pilates',min,soft?'Pídelo suave: sin cargar hombros ni cuello. Foco en respiración, core y movilidad de espalda alta.':'Pide foco en espalda alta, escápula y core.']);
+ }else if(ty==='fue'){
+  const near=k=>[prev,s,next].some(d=>getDay(d).items.some(x=>x[2].toLowerCase().startsWith(k)));
+  const r=min>=45?3:2;let foc;
+  if(dayHard(next)||before||neck){foc='core';title='Core y movilidad';soft=true}
+  else if(!near('piernas')){foc='piernas';title='Piernas y glúteos'}
+  else if(!near('core')){foc='core';title='Core'}
+  else{foc='core';title='Core y movilidad';soft=true}
+  blocks.push(['Activación',5,'Gato-vaca, aperturas con goma y retracciones de barbilla']);
+  if(foc==='piernas')blocks.push(['Piernas',min-10,r+' vueltas: búlgara 8 por pierna, hip thrust 10, peso muerto a una pierna 8, cosaca 6 por lado, swing 15']);
+  else blocks.push(['Core',Math.max(10,min-(soft?15:10)),r+' vueltas: dead bug 10 por lado, plancha lateral 30 s, hollow 25 s, pallof 12 por lado']);
+  if(soft)blocks.push(['Movilidad',Math.min(10,min-15>0?10:5),'Libro abierto, extensión torácica y pectoral en el marco']);
+  blocks.push(['Extensores',5,'2 × 20 con goma']);
+  if(dayHard(next))tips.push('Nada de espalda ni dominadas: mañana tiras mucho.');
+ }else if(ty==='mov'){
+  title='Movilidad y flexibilidad';blocks.push(['Rutina de cuello y espalda',10,'Extensión torácica, pectoral, dorsal, retracciones de barbilla y trapecio suave']);
+  if(min>10)blocks.push(['Flexibilidad larga',min-10,'Pancake, isquios con goma, sentadilla profunda y paloma']);
+  if(before)tips.push('Buena opción antes de la fisio.');
+ }else{
+  title='Cardio suave';blocks.push(['Cardio',min,'Caminar rápido, bici o elíptica a un ritmo en el que puedas hablar. Nada de series.']);
+  if(dayHard(next)&&min>45)tips.push('Con 45 min es suficiente: mañana es día duro.');
+ }
+ const ok=!ojo;return{title,blocks,why,tips,soft,ok,hard:ty==='esc'&&!soft}
+}
+function recHtml(r){return `${r.why.length?`<div class="note ${r.ok?'p':''}" style="margin:8px 0"><b>${r.ok?(r.soft?'Encaja, en suave':'Encaja bien'):'Ojo'}:</b> ${esc(r.why.join('. '))}.</div>`:`<div class="note p" style="margin:8px 0"><b>Encaja bien:</b> no choca con nada de tu semana.</div>`}<div class="blk">${r.blocks.map(b=>`<div><span>${b[1]} min</span><div><b>${esc(b[0])}</b><p>${esc(b[2])}</p></div></div>`).join('')}</div>${r.tips.map(x=>`<p style="font-size:14px;color:#55595C;margin-top:6px">${esc(x)}</p>`).join('')}`}
 function srcOf(s){return(S.mv&&S.mv[s])||s}
 function swapDays(a,b){if(a===b)return;S.mv=S.mv||{};const sa=srcOf(a),sb=srcOf(b);S.mv[a]=sb;S.mv[b]=sa;if(S.mv[a]===a)delete S.mv[a];if(S.mv[b]===b)delete S.mv[b];const da=S.done[a],db=S.done[b];if(db)S.done[a]=db;else delete S.done[a];if(da)S.done[b]=da;else delete S.done[b];save()}
-function weekWarn(s0){const hard=[],climb=[];for(let i=0;i<7;i++){const d=getDay(add(s0,i));hard.push(d.items.some(x=>x[0]==='esf'));climb.push(d.items.some(x=>x[4]==='climb'))}
+function weekWarn(s0){const hard=[],climb=[];for(let i=0;i<7;i++){const d=getDay(add(s0,i));const dd=add(s0,i);hard.push(dayHard(dd));climb.push(dayClimb(dd))}
  const w=[];for(let i=0;i<6;i++)if(hard[i]&&hard[i+1]){w.push('Tienes dos días duros seguidos ('+DN[i].toLowerCase()+' y '+DN[i+1].toLowerCase()+'). Deja al menos 48 h entre límite y proyecto.');break}
  for(let i=0;i<5;i++)if(climb[i]&&climb[i+1]&&climb[i+2]){w.push('Escalas tres días seguidos ('+DN[i].toLowerCase()+' a '+DN[i+2].toLowerCase()+'). Mejor meter un descanso en medio.');break}
  return w}
@@ -475,7 +538,7 @@ function sem(){
  let moved=false;
  for(let i=0;i<7;i++){const s=add(s0,i),d=getDay(s),r=isRest(d),n=d.items.length,dn=d.items.filter((_,j)=>isDone(s,j)).length,main=d.items.find(x=>x[4]==='climb')||d.items[0];if(srcOf(s)!==s)moved=true;
   const col=main?(TY[main[0]]||TY.des)[1]:'#A9ADB0';
-  h+=`<div class="row drow ${s===t?'today':''}" data-date="${s}"><button class="rowb" data-a="goday" data-v="${s}"><div class="dn"><b>${pd(s).getDate()}</b><span>${DS[i]}</span></div><div class="rt"><b><span class="dot" style="background:${col};margin-right:8px"></span>${esc(d.t)}${srcOf(s)!==s?' <span class="chip s" style="font-size:11px;padding:2px 7px">movido</span>':''}</b><span>${r?'Sin hora':esc(timeOf(s))+' · '+dur(d)+' min'}</span></div><span class="mini ${n&&dn===n?'on':''}">${n&&dn===n?IC.ck:`<small style="font-size:11px;color:#55595C">${dn}/${n}</small>`}</span></button><span class="drag" data-drag="${s}" aria-label="Arrastrar para cambiar de día" role="button">${IC.grip}</span></div>`}
+  h+=`<div class="row drow ${s===t?'today':''}" data-date="${s}"><button class="rowb" data-a="goday" data-v="${s}"><div class="dn"><b>${pd(s).getDate()}</b><span>${DS[i]}</span></div><div class="rt"><b><span class="dot" style="background:${col};margin-right:8px"></span>${esc(d.t)}${srcOf(s)!==s?' <span class="chip s" style="font-size:11px;padding:2px 7px">movido</span>':''}${exOf(s).length?` <span class="chip p" style="font-size:11px;padding:2px 7px">+${exOf(s).length} extra</span>`:''}</b><span>${r?'Sin hora':esc(timeOf(s))+' · '+dur(d)+' min'}</span></div><span class="mini ${n&&dn===n?'on':''}">${n&&dn===n?IC.ck:`<small style="font-size:11px;color:#55595C">${dn}/${n}</small>`}</span></button><span class="drag" data-drag="${s}" aria-label="Arrastrar para cambiar de día" role="button">${IC.grip}</span></div>`}
  h+=`</div><p style="color:#55595C;font-size:14px;margin:6px 4px 0">Arrastra <b>≡</b> sobre otro día para intercambiarlos. La hora pasa a ser la de ese día.</p>`;
  if(moved)h+=`<div class="acts"><button class="btn o" data-a="mvreset" data-v="${s0}">Deshacer los cambios de esta semana</button></div>`;
  h+=`<h2>Tu horario habitual</h2><div class="card"><p style="color:#55595C;font-size:15px;margin-bottom:12px">La hora a la que sueles entrenar cada día. Si un día concreto cambia, toca «Hora» en esa sesión.</p><div class="wt">${DN.map((n,i)=>`<label><span class="fl">${n}</span><input type="time" data-f="wt" data-k="${i}" value="${esc(S.times[i]||'')}"></label>`).join('')}</div></div>`;
@@ -483,7 +546,7 @@ function sem(){
 }
 function twoDays(){
  const t=todayS(),a=V.td||t,days=[a,add(a,1)],HP=46;
- let h0=24,h1=0;days.forEach(s=>{const d=getDay(s);if(!isRest(d)&&!d.pre&&!d.post){const st=toMin(timeOf(s));h0=Math.min(h0,Math.floor(st/60));h1=Math.max(h1,Math.ceil((st+dur(d))/60))}});
+ let h0=24,h1=0;days.forEach(s=>{const d=getDay(s);if(!isRest(d)&&!d.pre&&!d.post){const st=toMin(timeOf(s));h0=Math.min(h0,Math.floor(st/60));h1=Math.max(h1,Math.ceil((st+dur(d))/60))}exOf(s).forEach(e=>{const st=toMin(e.t);h0=Math.min(h0,Math.floor(st/60));h1=Math.max(h1,Math.ceil((st+e.min)/60))})});
  const nowH=new Date().getHours();if(days.includes(t)){h0=Math.min(h0,nowH);h1=Math.max(h1,nowH+1)}
  if(h1<=h0){h0=8;h1=22}h0=Math.max(0,h0-1);h1=Math.min(24,h1+1);const H=(h1-h0)*HP;
  const lbl=s=>s===t?'Hoy':s===add(t,1)?'Mañana':DN[dow(s)];
@@ -494,6 +557,7 @@ function twoDays(){
   h+=`<div class="cday" style="height:${H}px">${Array.from({length:h1-h0+1},(_,i)=>`<i style="top:${i*HP}px"></i>`).join('')}`;
   if(!rest){let m=toMin(timeOf(s));const top0=(m-h0*60)/60*HP,D=dur(d),main=d.items.find(x=>x[4]==='climb')||d.items[0],col=(TY[main[0]]||TY.des)[1];
    h+=`<button class="evt" data-a="goday" data-v="${s}" style="top:${top0}px;height:${Math.max(28,D/60*HP)}px;--c:${col}"><b>${esc(d.t)}</b><span>${esc(timeOf(s))} – ${hm(m+D)}</span>${D/60*HP>90?`<em>${d.items.map(x=>esc(x[1])+' · '+x[3]+' min').join('<br>')}</em>`:''}</button>`}
+  exOf(s).forEach(e=>{const m=toMin(e.t);h+=`<button class="evt ex" data-a="goday" data-v="${s}" style="top:${(m-h0*60)/60*HP}px;height:${Math.max(28,e.min/60*HP)}px;--c:${XT[e.ty][1]}"><b>${esc(XT[e.ty][0])} (extra)</b><span>${esc(e.t)} – ${hm(m+e.min)}</span></button>`});
   if(s===t){const n=new Date(),nm=n.getHours()*60+n.getMinutes();if(nm>=h0*60&&nm<=h1*60)h+=`<div class="now" style="top:${(nm-h0*60)/60*HP}px"></div>`}
   h+='</div>'});
  h+='</div>';
@@ -580,6 +644,8 @@ function pro(){
 function sheet(){
  const L=document.getElementById('layer');
  if(!V.sheet){if(!V.tr&&!V.tc&&!V.ex)L.innerHTML='';return}
+ if(V.sheet.type==='extra'){const sh=V.sheet,r=recFor(sh.s,sh.ty,sh.min,sh.t);
+  L.innerHTML=`<div class="ov" data-a="close"><div class="sheet exs" role="dialog" aria-label="Añadir entreno"><div class="eye"><span>${esc(fmt(sh.s))}</span><button class="xb" data-a="close" aria-label="Cerrar">${IC.x}</button></div><h2>Añadir entreno</h2><div class="lab">Tipo</div><div class="tyg">${Object.keys(XT).map(k=>`<button class="${sh.ty===k?'on':''}" data-a="xty" data-v="${k}"><span class="dot" style="background:${XT[k][1]}"></span>${XT[k][0]}</button>`).join('')}</div><div class="lab">Duración</div><div class="seg" style="grid-template-columns:repeat(5,minmax(0,1fr))">${XMIN.map(m=>`<button class="${sh.min===m?'on':''}" data-a="xmin" data-v="${m}">${m}</button>`).join('')}</div><label><span class="lab" style="display:block">Hora</span><input type="time" data-f="xt" value="${esc(sh.t)}"></label><div class="lab">Lo que te recomiendo</div><h3 style="color:#181A1B;font-size:17px;margin:0">${esc(r.title)}</h3>${recHtml(r)}<button class="btn full" data-a="xsave" style="margin-top:6px">Añadir a ${esc(lc(fmt(sh.s)))}</button></div></div>`;return}
  if(V.sheet.type==='meal'){const s=V.sheet.s,j=Number(V.sheet.j),m=meals(s).find(x=>x.j===j),ov=S.meal&&S.meal[s]&&S.meal[s][j];
   const opts=ALT[j].filter(x=>x!==(ov||m.x));const st=(diff(START,s)*3+j)%opts.length,pick=[0,1,2,3].map(k=>opts[(st+k)%opts.length]);V.sheet.opts=pick;
   L.innerHTML=`<div class="ov" data-a="close"><div class="sheet" role="dialog" aria-label="Cambiar ${esc(m.n)}"><h2>Cambiar ${esc(lc(m.n))}</h2><p style="color:#55595C;font-size:15px">${ov?'Ahora: ':'En el plan: '}${esc(ov||m.x)}</p><div class="note p" style="margin:0"><b>Para que siga valiendo:</b> ${esc(MRULE[j])}</div><div class="lab" style="margin-top:4px">Ideas equivalentes</div><div class="alt">${pick.map((o,k)=>`<button data-a="mset" data-v="${k}">${esc(o)}</button>`).join('')}</div><div class="lab">O escribe lo que has comido</div><input id="min" placeholder="Por ejemplo: ensalada de pasta con huevo" value=""><button class="btn full" data-a="mset" data-v="txt">Guardar</button>${ov?'<button class="btn o full" data-a="mclr">Volver al menú del plan</button>':''}<button class="btn o full" data-a="close">Cancelar</button></div></div>`;return}
@@ -644,6 +710,14 @@ document.addEventListener('click',e=>{
   case 'sv':V.sv=v;break;
   case 'td':V.td=v;break;
   case 'mvreset':{for(let i=0;i<7;i++){const d=add(v,i);if(S.mv[d])delete S.mv[d]}save();break}
+  case 'offd':if(S.off[v])delete S.off[v];else S.off[v]=true;save();break;
+  case 'xadd':{const n=new Date(),dt=v===todayS()?hm(Math.ceil((n.getHours()*60+n.getMinutes()+30)/30)*30):'18:00';V.sheet={type:'extra',s:v,ty:'esc',min:60,t:dt};sheet();return}
+  case 'xty':V.sheet.ty=v;sheet();return;
+  case 'xmin':V.sheet.min=Number(v);sheet();return;
+  case 'xsave':{const sh=V.sheet,r=recFor(sh.s,sh.ty,sh.min,sh.t);S.extra=S.extra||{};(S.extra[sh.s]=S.extra[sh.s]||[]).push({id:Date.now().toString(36),ty:sh.ty,min:sh.min,t:sh.t,hard:r.hard,done:false});V.sheet=null;save();break}
+  case 'xck':{const e=exOf(v).find(x=>x.id===k);if(e){e.done=!e.done;save()}break}
+  case 'xop':V.open[v]=V.open[v]===false?true:false;break;
+  case 'xdel':{S.extra[v]=exOf(v).filter(x=>x.id!==k);if(!S.extra[v].length)delete S.extra[v];save();break}
   case 'goday':V.hd=v;V.tab='hoy';window.scrollTo(0,0);break;
   case 'ck':{S.done[v]=S.done[v]||{};S.done[v][k]=!S.done[v][k];save();break}
   case 'flex':S.flex[v]=!S.flex[v];save();break;
@@ -691,6 +765,7 @@ document.addEventListener('change',e=>{
  if(f==='wt'){if(el.value)S.times[el.dataset.k]=el.value;else delete S.times[el.dataset.k];save()}
  if(f==='test'){S.tests[el.dataset.k]=el.value.trim();save()}
  if(f==='imp'){const file=el.files&&el.files[0];if(!file)return;file.text().then(t=>{try{const d=JSON.parse(t);if(!d||typeof d!=='object'||!d.done)throw 0;S=Object.assign(def(),d);save();V.impMsg='Datos importados.'}catch(err){V.impMsg='Ese archivo no es una copia válida.'}render()});return}
+ if(f==='xt'){if(V.sheet&&V.sheet.type==='extra'){V.sheet.t=el.value||V.sheet.t;sheet()}return}
  if(f==='sec'){V.sec=el.value;return}
  if(f==='bw'){const n=Number(String(el.value).replace(',','.'));if(n>0){S.bw=n;save();render()}}
 });
