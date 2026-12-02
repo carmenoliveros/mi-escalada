@@ -57,7 +57,10 @@ p{margin:0}
 .dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
 .it p{margin-top:4px}
 .it.on p{color:var(--n5)}
-.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.acts.a1{flex-wrap:nowrap}.acts.a1>.btn{flex:1 1 auto;min-width:0;padding:0 12px;white-space:nowrap}.btn svg{flex:none}
+.btn.d{background:#FDECEC;color:#B3261E}.btn.d svg{stroke:currentColor}
+.card.hc{position:relative}.card.hc>div>.im{padding-right:36px}.card.hc>div>p:first-of-type{padding-right:30px}
+.chev{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:50%;background:none;display:grid;place-items:center;cursor:pointer;color:#55595C;padding:0}.chev svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .2s}.chev.up svg{transform:rotate(180deg)}.chev:active{background:var(--n1)}
 .btn{min-height:44px;padding:0 16px;border-radius:14px;border:0;font:600 15px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--p);color:var(--n9);text-decoration:none}
 .btn.s{background:var(--s);color:#fff}.btn.g{background:var(--n1);color:var(--n9)}.btn.o{background:#fff;color:var(--n9);border:1px solid var(--n2)}
 .btn.full{width:100%}
@@ -230,6 +233,8 @@ add:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
 play:'<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>',
 grip:'<svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg>',
 x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+dn:'<svg viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg>',
+del:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg>',
 info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>'
 };
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -435,8 +440,8 @@ function itemHtml(s,it,i){
  if(it[4]==='hang'||it[4]==='test')acts+=`<button class="btn s" data-a="timer" data-v="${s}" data-k="${it[4]}">${IC.tim}Temporizador</button>`;
  if(it[4]==='test')acts+=`<button class="btn g" data-a="tab" data-v="pro">Apuntar tests</button>`;
  if(it[4]==='climb')acts+=`<button class="btn" data-a="logc" data-v="${s}">${IC.add}Registrar bloques</button>`;
- if(how)acts+=`<button class="btn g" data-a="how" data-v="${key}" aria-expanded="${open?'true':'false'}">${IC.info}${open?'Ocultar':'Cómo se hace'}</button>`;
- return `<div class="card it ${on?'on':''}"><button class="ck" data-a="ck" data-v="${s}" data-k="${i}" aria-pressed="${on}" aria-label="Marcar como hecho">${IC.ck}</button><div><div class="im"><span class="dot" style="background:${ty[1]}"></span>${esc(it[1])} · ${it[3]} min</div><p>${esc(it[2])}</p>${acts?`<div class="acts">${acts}</div>`:''}</div>${open&&how?`<div class="how" style="grid-column:1/-1">${how}</div>`:''}</div>`;
+ const chev=how?`<button class="chev ${open?'up':''}" data-a="how" data-v="${key}" aria-expanded="${open?'true':'false'}" aria-label="${open?'Ocultar detalles':'Cómo se hace'}">${IC.dn}</button>`:'';
+ return `<div class="card it ${on?'on':''}${how?' hc':''}">${chev}<button class="ck" data-a="ck" data-v="${s}" data-k="${i}" aria-pressed="${on}" aria-label="Marcar como hecho">${IC.ck}</button><div><div class="im"><span class="dot" style="background:${ty[1]}"></span>${esc(it[1])} · ${it[3]} min</div><p>${esc(it[2])}</p>${acts?`<div class="acts">${acts}</div>`:''}</div>${open&&how?`<div class="how" style="grid-column:1/-1">${how}</div>`:''}</div>`;
 }
 function hoy(){
  const t=todayS(),f=focus(),s=V.hd||f,d=getDay(s),c=cyc(s),w=weekOf(s);
@@ -457,8 +462,8 @@ function hoy(){
  if(c&&c.ph==='Regla'&&c.d<=2&&d.items.some(i=>i[0]==='esf'))h+=`<div class="note"><b>Día ${c.d} de regla.</b> Si hay dolor o cansancio, haz el plan B: técnica con azules cómodos y sin multipresa.</div>`;
  if(d.note)h+=`<div class="note">${esc(d.note)}</div>`;
  h+=d.items.map((it,i)=>itemHtml(s,it,i)).join('');
- exOf(s).forEach(e=>{const r=recFor(s,e.ty,e.min,e.t),k='x_'+e.id,op=V.open[k]!==false;
-  h+=`<div class="card it ${e.done?'on':''}"><button class="ck" data-a="xck" data-v="${s}" data-k="${esc(e.id)}" aria-pressed="${!!e.done}" aria-label="Marcar como hecho">${IC.ck}</button><div><div class="im"><span class="dot" style="background:${XT[e.ty][1]}"></span>${e.ty==='des'?'Descanso':`Extra · ${esc(e.t)} · ${e.min} min`}</div><p><b>${esc(r.title)}</b></p><div class="acts">${e.ty==='esc'?`<button class="btn" data-a="logc" data-v="${s}">${IC.add}Registrar bloques</button>`:''}<button class="btn g" data-a="xop" data-v="${k}">${IC.info}${op?'Ocultar':'Qué hacer'}</button><button class="btn o" data-a="xdel" data-v="${s}" data-k="${esc(e.id)}">Quitar</button></div></div>${op?`<div class="how" style="grid-column:1/-1">${recHtml(r)}</div>`:''}</div>`});
+ exOf(s).forEach(e=>{const r=recFor(s,e.ty,e.min,e.t),k='x_'+e.id,op=!!V.open[k];
+  h+=`<div class="card it hc ${e.done?'on':''}"><button class="chev ${op?'up':''}" data-a="xop" data-v="${k}" aria-expanded="${op}" aria-label="${op?'Ocultar detalles':'Qué hacer'}">${IC.dn}</button><button class="ck" data-a="xck" data-v="${s}" data-k="${esc(e.id)}" aria-pressed="${!!e.done}" aria-label="Marcar como hecho">${IC.ck}</button><div><div class="im"><span class="dot" style="background:${XT[e.ty][1]}"></span>${e.ty==='des'?'Descanso':`Extra · ${esc(e.t)} · ${e.min} min`}</div><p><b>${esc(r.title)}</b></p><div class="acts a1">${e.ty==='esc'?`<button class="btn" data-a="logc" data-v="${s}">${IC.add}Registrar bloques</button>`:''}<button class="btn d" data-a="xdelq" data-v="${s}" data-k="${esc(e.id)}">${IC.del}Eliminar</button></div></div>${op?`<div class="how" style="grid-column:1/-1">${recHtml(r)}</div>`:''}</div>`});
  if(d.free&&!exOf(s).length)h+=`<div class="note p">Día sin plan. Añade lo que te apetezca y la app te dice cómo encaja con el resto de la semana.</div>`;
  h+=`<button class="btn full" data-a="xadd" data-v="${s}" style="margin:2px 0 6px">${IC.add}Añadir entreno a este día</button>`;
  h+=S.off[s]?`<button class="btn g full" data-a="offd" data-v="${s}" style="margin:0 0 6px">Recuperar lo que tenía el plan</button>`:(d.items.some(x=>x[1]!=='Fisio')?`<button class="btn g full" data-a="offd" data-v="${s}" style="margin:0 0 6px">Quitar lo del plan y montarlo yo</button>`:'');
@@ -657,6 +662,8 @@ function pro(){
 function sheet(){
  const L=document.getElementById('layer');
  if(!V.sheet){if(!V.tr&&!V.tc&&!V.ex)L.innerHTML='';return}
+ if(V.sheet.type==='xdelc'){const e=exOf(V.sheet.s).find(x=>x.id===V.sheet.k);if(!e){V.sheet=null;L.innerHTML='';return}const r=recFor(V.sheet.s,e.ty,e.min,e.t);
+  L.innerHTML=`<div class="ov" data-a="close"><div class="sheet" role="alertdialog" aria-label="Eliminar entrenamiento"><h2 style="margin-top:4px">¿Eliminar este entrenamiento?</h2><p style="margin:6px 0 16px;color:#3A3D3F">${esc(r.title)}${e.ty==='des'?'':' · '+esc(e.t)+' · '+e.min+' min'}, ${esc(lc(fmt(V.sheet.s)))}. ${e.off?'Volverá lo que tenía el plan ese día.':'No se puede deshacer.'}</p><div class="acts a1" style="margin:0"><button class="btn g" data-a="close">Cancelar</button><button class="btn d" data-a="xdel">${IC.del}Eliminar</button></div></div></div>`;return}
  if(V.sheet.type==='extra'){const sh=V.sheet,r=recFor(sh.s,sh.ty,sh.min,sh.t);
   L.innerHTML=`<div class="ov" data-a="close"><div class="sheet exs" role="dialog" aria-label="Añadir entreno"><div class="eye"><span>${esc(fmt(sh.s))}</span><button class="xb" data-a="close" aria-label="Cerrar">${IC.x}</button></div><h2>Añadir entreno</h2><div class="lab">Tipo</div><div class="tyg">${Object.keys(XT).map(k=>`<button class="${sh.ty===k?'on':''}" data-a="xty" data-v="${k}"><span class="dot" style="background:${XT[k][1]}"></span>${XT[k][0]}</button>`).join('')}</div>${sh.ty==='des'?'':`<div class="lab">Duración</div><div class="seg" style="grid-template-columns:repeat(5,minmax(0,1fr))">${XMIN.map(m=>`<button class="${sh.min===m?'on':''}" data-a="xmin" data-v="${m}">${m}</button>`).join('')}</div><label style="display:block"><span class="lab" style="display:block">Hora</span><input type="time" data-f="xt" value="${esc(sh.t)}"></label>`}<div class="lab">Lo que te recomiendo</div><h3 style="color:#181A1B;font-size:17px;margin:0">${esc(r.title)}</h3>${recHtml(r)}<button class="btn full" data-a="xsave" style="margin-top:6px">${sh.ty==='des'?'Marcar '+esc(lc(fmt(sh.s)))+' como descanso':'Añadir a '+esc(lc(fmt(sh.s)))}</button></div></div>`;return}
  if(V.sheet.type==='meal'){const s=V.sheet.s,j=Number(V.sheet.j),m=meals(s).find(x=>x.j===j),ov=S.meal&&S.meal[s]&&S.meal[s][j];
@@ -729,8 +736,9 @@ document.addEventListener('click',e=>{
   case 'xmin':V.sheet.min=Number(v);sheet();return;
   case 'xsave':{const sh=V.sheet,r=recFor(sh.s,sh.ty,sh.min,sh.t);S.extra=S.extra||{};const isD=sh.ty==='des',off=isD&&!S.off[sh.s]&&getDay(sh.s).items.some(x=>x[1]!=='Fisio');if(off)S.off[sh.s]=true;(S.extra[sh.s]=S.extra[sh.s]||[]).push({id:Date.now().toString(36),ty:sh.ty,min:isD?0:sh.min,t:isD?'':sh.t,hard:r.hard,done:false,off});V.sheet=null;save();break}
   case 'xck':{const e=exOf(v).find(x=>x.id===k);if(e){e.done=!e.done;save()}break}
-  case 'xop':V.open[v]=V.open[v]===false?true:false;break;
-  case 'xdel':{const e0=exOf(v).find(x=>x.id===k);if(e0&&e0.off)delete S.off[v];S.extra[v]=exOf(v).filter(x=>x.id!==k);if(!S.extra[v].length)delete S.extra[v];save();break}
+  case 'xop':V.open[v]=!V.open[v];break;
+  case 'xdelq':V.sheet={type:'xdelc',s:v,k};sheet();return;
+  case 'xdel':{const ds=V.sheet.s,id=V.sheet.k;V.sheet=null;const e0=exOf(ds).find(x=>x.id===id);if(e0&&e0.off)delete S.off[ds];S.extra[ds]=exOf(ds).filter(x=>x.id!==id);if(!S.extra[ds].length)delete S.extra[ds];save();sheet();break}
   case 'goday':V.hd=v;V.tab='hoy';window.scrollTo(0,0);break;
   case 'ck':{S.done[v]=S.done[v]||{};S.done[v][k]=!S.done[v][k];save();break}
   case 'flex':S.flex[v]=!S.flex[v];save();break;
