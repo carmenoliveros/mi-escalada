@@ -60,6 +60,9 @@ p{margin:0}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.acts.a1{flex-wrap:nowrap}.acts.a1>.btn{flex:1 1 auto;min-width:0;padding:0 12px;white-space:nowrap}.btn svg{flex:none}
 .btn.d{background:#FDECEC;color:#B3261E}.btn.d svg{stroke:currentColor}
 .card.hc{position:relative}.card.hc>div>.im{padding-right:36px}.card.hc>div>p:first-of-type{padding-right:30px}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;background:#181A1B;color:#fff;border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:8px;font-size:15px;overflow:hidden;transform:translateY(20px);opacity:0;pointer-events:none;transition:transform .2s,opacity .2s;max-width:520px;margin:0 auto}
+.toast.in{transform:none;opacity:1;pointer-events:auto}.toast span{flex:1}.toast button{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:none;color:var(--p);font:700 15px Inter,sans-serif;cursor:pointer}
+.toast i{position:absolute;left:0;bottom:0;height:3px;background:var(--p);width:100%;transform-origin:left}.toast.in i{animation:ut 6s linear forwards}@keyframes ut{to{transform:scaleX(0)}}
 .chev{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:50%;background:none;display:grid;place-items:center;cursor:pointer;color:#55595C;padding:0}.chev svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .2s}.chev.up svg{transform:rotate(180deg)}.chev:active{background:var(--n1)}
 .btn{min-height:44px;padding:0 16px;border-radius:14px;border:0;font:600 15px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--p);color:var(--n9);text-decoration:none}
 .btn.s{background:var(--s);color:#fff}.btn.g{background:var(--n1);color:var(--n9)}.btn.o{background:#fff;color:var(--n9);border:1px solid var(--n2)}
@@ -387,6 +390,13 @@ let S=def();
 try{const r=JSON.parse(localStorage.getItem(K)||'null');if(r)S=Object.assign(def(),r)}catch(e){}
 const V={hk:'',mm:20,rpe:6,sec:'10',ex:null,tab:'hoy',hd:'',wk:0,ld:'',fd:'',c:'rojo',b:3,r:'top',open:{},sheet:null,perOk:false};
 let sync='local',ref=null,writing=false,pend=false,st=0;
+let UNDO=null;
+function ask(title,body,ok,fn,done){V.sheet={type:'ask',title,body,ok,fn,done};sheet()}
+function doAsk(){const q=V.sheet;V.sheet=null;sheet();const snap=JSON.stringify(S);q.fn();save();showUndo(q.done,snap)}
+function showUndo(msg,snap){if(UNDO)clearTimeout(UNDO.t);let el=document.getElementById('undo');if(!el){el=document.createElement('div');el.id='undo';el.setAttribute('role','status');document.body.appendChild(el)}
+ el.innerHTML=`<span>${esc(msg)}</span><button data-a="undo">Deshacer</button><i></i>`;el.className='toast';void el.offsetWidth;el.classList.add('in');
+ UNDO={snap,t:setTimeout(hideUndo,6000)}}
+function hideUndo(){const el=document.getElementById('undo');if(el)el.classList.remove('in');if(UNDO)clearTimeout(UNDO.t);UNDO=null}
 function save(){S.u=Date.now();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}clearTimeout(st);st=setTimeout(push,700)}
 async function push(){if(!ref)return;if(writing){pend=true;return}writing=true;
  try{await ref.set({u:S.u,state:JSON.parse(JSON.stringify(S))});sync='ok'}catch(e){sync='err'}
@@ -662,6 +672,7 @@ function pro(){
 function sheet(){
  const L=document.getElementById('layer');
  if(!V.sheet){if(!V.tr&&!V.tc&&!V.ex)L.innerHTML='';return}
+ if(V.sheet.type==='ask'){const q=V.sheet;L.innerHTML=`<div class="ov" data-a="close"><div class="sheet" role="alertdialog" aria-label="${esc(q.title)}"><h2 style="margin-top:4px">${esc(q.title)}</h2><p style="margin:6px 0 16px;color:#3A3D3F">${esc(q.body)}</p><div class="acts a1" style="margin:0"><button class="btn g" data-a="close">Cancelar</button><button class="btn d" data-a="askok">${IC.del}${esc(q.ok)}</button></div></div></div>`;return}
  if(V.sheet.type==='xdelc'){const e=exOf(V.sheet.s).find(x=>x.id===V.sheet.k);if(!e){V.sheet=null;L.innerHTML='';return}const r=recFor(V.sheet.s,e.ty,e.min,e.t);
   L.innerHTML=`<div class="ov" data-a="close"><div class="sheet" role="alertdialog" aria-label="Eliminar entrenamiento"><h2 style="margin-top:4px">¿Eliminar este entrenamiento?</h2><p style="margin:6px 0 16px;color:#3A3D3F">${esc(r.title)}${e.ty==='des'?'':' · '+esc(e.t)+' · '+e.min+' min'}, ${esc(lc(fmt(V.sheet.s)))}. ${e.off?'Volverá lo que tenía el plan ese día.':'No se puede deshacer.'}</p><div class="acts a1" style="margin:0"><button class="btn g" data-a="close">Cancelar</button><button class="btn d" data-a="xdel">${IC.del}Eliminar</button></div></div></div>`;return}
  if(V.sheet.type==='extra'){const sh=V.sheet,r=recFor(sh.s,sh.ty,sh.min,sh.t);
@@ -729,15 +740,18 @@ document.addEventListener('click',e=>{
   case 'wk':V.wk=Math.min(12,Math.max(1,Number(v)));break;
   case 'sv':V.sv=v;break;
   case 'td':V.td=v;break;
-  case 'mvreset':{for(let i=0;i<7;i++){const d=add(v,i);if(S.mv[d])delete S.mv[d]}save();break}
-  case 'offd':if(S.off[v])delete S.off[v];else S.off[v]=true;save();break;
+  case 'mvreset':ask('¿Segura que quieres deshacer los cambios de esta semana?','Los días que has movido vuelven a su sitio original.','Deshacer cambios',()=>{for(let i=0;i<7;i++){const d=add(v,i);if(S.mv[d])delete S.mv[d]}},'Semana como en el plan');return;
+  case 'offd':if(S.off[v]){delete S.off[v];save();break}ask('¿Segura que quieres quitar lo del plan?','Se quita lo que tocaba '+lc(fmt(v))+' y el día queda libre para que lo montes tú. La fisio se mantiene.','Quitar del día',()=>{S.off[v]=true},'Plan quitado de este día');return;
   case 'xadd':{const n=new Date(),dt=v===todayS()?hm(Math.ceil((n.getHours()*60+n.getMinutes()+30)/30)*30):'18:00';V.sheet={type:'extra',s:v,ty:'esc',min:60,t:dt};sheet();return}
   case 'xty':V.sheet.ty=v;sheet();return;
   case 'xmin':V.sheet.min=Number(v);sheet();return;
   case 'xsave':{const sh=V.sheet,r=recFor(sh.s,sh.ty,sh.min,sh.t);S.extra=S.extra||{};const isD=sh.ty==='des',off=isD&&!S.off[sh.s]&&getDay(sh.s).items.some(x=>x[1]!=='Fisio');if(off)S.off[sh.s]=true;(S.extra[sh.s]=S.extra[sh.s]||[]).push({id:Date.now().toString(36),ty:sh.ty,min:isD?0:sh.min,t:isD?'':sh.t,hard:r.hard,done:false,off});V.sheet=null;save();break}
   case 'xck':{const e=exOf(v).find(x=>x.id===k);if(e){e.done=!e.done;save()}break}
   case 'xop':V.open[v]=!V.open[v];break;
-  case 'xdelq':V.sheet={type:'xdelc',s:v,k};sheet();return;
+  case 'askok':doAsk();break;
+  case 'undo':if(UNDO){S=Object.assign(def(),JSON.parse(UNDO.snap));save();hideUndo()}break;
+  case 'xdelq':{const e=exOf(v).find(x=>x.id===k);if(!e)return;const r=recFor(v,e.ty,e.min,e.t);
+   ask('¿Segura que quieres eliminar este entrenamiento?',r.title+(e.ty==='des'?'':' · '+e.t+' · '+e.min+' min')+', '+lc(fmt(v))+'.'+(e.off?' Volverá lo que tenía el plan ese día.':''),'Eliminar',()=>{if(e.off)delete S.off[v];S.extra[v]=exOf(v).filter(x=>x.id!==k);if(!S.extra[v].length)delete S.extra[v]},'Entrenamiento eliminado');return}
   case 'xdel':{const ds=V.sheet.s,id=V.sheet.k;V.sheet=null;const e0=exOf(ds).find(x=>x.id===id);if(e0&&e0.off)delete S.off[ds];S.extra[ds]=exOf(ds).filter(x=>x.id!==id);if(!S.extra[ds].length)delete S.extra[ds];save();sheet();break}
   case 'goday':V.hd=v;V.tab='hoy';window.scrollTo(0,0);break;
   case 'ck':{S.done[v]=S.done[v]||{};S.done[v][k]=!S.done[v][k];save();break}
@@ -749,7 +763,7 @@ document.addEventListener('click',e=>{
   case 'setb':V.b=Number(v);break;
   case 'setr':V.r=v;break;
   case 'addc':S.climbs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),d:v,c:V.c,b:V.b,r:V.r});save();break;
-  case 'delc':S.climbs=S.climbs.filter(x=>x.id!==v);save();break;
+  case 'delc':ask('¿Segura que quieres borrar este registro?','Se borra este bloque de tu registro de escalada.','Borrar',()=>{S.climbs=S.climbs.filter(x=>x.id!==v)},'Registro borrado');return;
   case 'hk':V.hk=v;break;
   case 'mm':V.mm=Number(v);break;
   case 'rpe':V.rpe=Number(v);break;
@@ -757,7 +771,7 @@ document.addEventListener('click',e=>{
   case 'ex':V.ex={g:v.split(',').map(x=>x.split('|')),i:Number(k)};drawEx();return;
   case 'exn':V.ex.i=(V.ex.i+Number(v)+V.ex.g.length)%V.ex.g.length;drawEx();return;
   case 'exclose':closeEx();return;
-  case 'delh':S.hangs=S.hangs.filter(x=>x.id!==v);save();break;
+  case 'delh':ask('¿Segura que quieres borrar este registro?','Se borra esta sesión de tu registro de multipresa.','Borrar',()=>{S.hangs=S.hangs.filter(x=>x.id!==v)},'Registro borrado');return;
   case 'pip':{const F=S.food[v]=S.food[v]||{},n=Number(b.dataset.n);F[k]=F[k]===n?n-1:n;save();break}
   case 'ft':{const F=S.food[v]=S.food[v]||{};F[k]=!F[k];save();break}
   case 'exp':{try{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='mi-escalada-'+todayS()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);V.impMsg='Copia exportada.'}catch(err){V.impMsg='No se pudo exportar.'}break}
@@ -768,9 +782,10 @@ document.addEventListener('click',e=>{
   case 'meal':V.sheet={type:'meal',s:v,j:k};sheet();return;
   case 'mset':{const sh=V.sheet;let t=v==='txt'?((document.getElementById('min')||{}).value||'').trim():sh.opts[Number(v)];if(!t)return;S.meal=S.meal||{};S.meal[sh.s]=S.meal[sh.s]||{};S.meal[sh.s][sh.j]=t.slice(0,160);if(S.ate&&S.ate[sh.s])delete S.ate[sh.s][sh.j];V.sheet=null;save();break}
   case 'ate':{const[j,i]=k.split('_').map(Number);S.ate=S.ate||{};const D=S.ate[v]=S.ate[v]||{},a=D[j]=D[j]||[];const p=a.indexOf(i);if(p<0)a.push(i);else a.splice(p,1);if(!a.length)delete D[j];if(!Object.keys(D).length)delete S.ate[v];save();break}
-  case 'mclr':{const sh=V.sheet;if(S.ate&&S.ate[sh.s])delete S.ate[sh.s][sh.j];if(S.meal&&S.meal[sh.s]){delete S.meal[sh.s][sh.j];if(!Object.keys(S.meal[sh.s]).length)delete S.meal[sh.s]}V.sheet=null;save();break}
+  case 'mclr':{const sh=V.sheet;V.sheet=null;ask('¿Segura que quieres quitar tu cambio?','Esta comida vuelve a ser la del plan.','Quitar cambio',()=>{if(S.ate&&S.ate[sh.s])delete S.ate[sh.s][sh.j];if(S.meal&&S.meal[sh.s]){delete S.meal[sh.s][sh.j];if(!Object.keys(S.meal[sh.s]).length)delete S.meal[sh.s]}},'Comida como en el plan');return}
+  case 'mclr_old':{const sh=V.sheet;if(S.ate&&S.ate[sh.s])delete S.ate[sh.s][sh.j];if(S.meal&&S.meal[sh.s]){delete S.meal[sh.s][sh.j];if(!Object.keys(S.meal[sh.s]).length)delete S.meal[sh.s]}V.sheet=null;save();break}
   case 'close':V.sheet=null;sheet();return;
-  case 'tset':{const s=V.sheet.s,tv=(document.getElementById('tin')||{}).value;if(v==='clr')delete S.tov[s];else if(tv){if(v==='day')S.tov[s]=tv;else{S.times[dow(s)]=tv;delete S.tov[s]}}V.sheet=null;save();break}
+  case 'tset':{const s=V.sheet.s,tv=(document.getElementById('tin')||{}).value;if(v==='clr'){V.sheet=null;ask('¿Segura que quieres quitar esta hora?','Este día vuelve a tu hora habitual.','Quitar hora',()=>{delete S.tov[s]},'Hora quitada');return}else if(tv){if(v==='day')S.tov[s]=tv;else{S.times[dow(s)]=tv;delete S.tov[s]}}V.sheet=null;save();break}
   case 'timer':openTimer(v,k);return;
   case 'tadj':{const c=V.tc,min={hang:3,rest:0,reps:1,sets:1,setRest:15}[v];c[v]=Math.max(min,c[v]+Number(k));drawTimer();return}
   case 'tgo':{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}
@@ -786,7 +801,7 @@ document.addEventListener('change',e=>{
  const el=e.target,f=el.dataset&&el.dataset.f;if(!f)return;
  if(f==='wt'){if(el.value)S.times[el.dataset.k]=el.value;else delete S.times[el.dataset.k];save()}
  if(f==='test'){S.tests[el.dataset.k]=el.value.trim();save()}
- if(f==='imp'){const file=el.files&&el.files[0];if(!file)return;file.text().then(t=>{try{const d=JSON.parse(t);if(!d||typeof d!=='object'||!d.done)throw 0;S=Object.assign(def(),d);save();V.impMsg='Datos importados.'}catch(err){V.impMsg='Ese archivo no es una copia válida.'}render()});return}
+ if(f==='imp'){const file=el.files&&el.files[0];if(!file)return;file.text().then(t=>{try{const d=JSON.parse(t);if(!d||typeof d!=='object'||!d.done)throw 0;const nd=d;ask('¿Segura que quieres importar esta copia?','Sustituye todo lo que tienes ahora en la app por lo que hay en el archivo.','Importar',()=>{S=Object.assign(def(),nd)},'Copia importada');V.impMsg=''}catch(err){V.impMsg='Ese archivo no es una copia válida.'}render()});return}
  if(f==='xt'){if(V.sheet&&V.sheet.type==='extra'){V.sheet.t=el.value||V.sheet.t;sheet()}return}
  if(f==='sec'){V.sec=el.value;return}
  if(f==='bw'){const n=Number(String(el.value).replace(',','.'));if(n>0){S.bw=n;save();render()}}
