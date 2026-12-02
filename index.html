@@ -66,7 +66,8 @@ p{margin:0}
 .brand{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--n8)}.brand img{width:28px;height:28px;border-radius:8px}
 .dbar{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--n2);border-radius:20px;padding:8px;margin-bottom:14px}.dmid{flex:1;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1px}.dmid .rel{font:700 12px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--s)}.dmid b{font:800 21px/1.15 Archivo,sans-serif;color:var(--n9)}.dmid .sub{font-size:14px;color:#55595C}.dmid button{background:none;border:0;color:var(--s);font:600 13px Inter,sans-serif;cursor:pointer;min-height:28px}.dmid .lnk{min-height:24px}
 .tipc{display:grid;grid-template-columns:24px minmax(0,1fr);gap:4px 10px;background:#fff;border:1px dashed var(--p);border-radius:16px;padding:12px 14px;margin-bottom:14px;font-size:15px}.tipc>span svg{width:20px;height:20px;fill:none;stroke:var(--s);stroke-width:2;margin-top:2px}.tipc p{margin:0;color:#3A3D3F}.tipc button{grid-column:2;justify-self:start;background:none;border:0;color:var(--s);font:700 15px Inter,sans-serif;padding:6px 0;min-height:36px;cursor:pointer}
-.cyc{display:block;border-left:6px solid var(--pc);margin-bottom:14px}.cyc .ct{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cyc .ct b{font:800 18px Archivo,sans-serif}.cyc .cd2{margin-left:auto;font-size:14px;color:#55595C}.cyc p{margin:10px 0 0;font-size:15px;color:#3A3D3F}
+.cyc{display:block;border-left:6px solid var(--pc);margin-bottom:14px}.cyc .ct{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cyc .ct b{font:800 18px Archivo,sans-serif}.cyc .cd2{margin-left:auto;font-size:14px;color:#55595C}.cyc .nx{margin-top:6px;font-size:14px;color:#55595C}.cyc .acts{margin-top:10px}.log .x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.cyc p{margin:10px 0 0;font-size:15px;color:#3A3D3F}
 .cbar{position:relative;display:flex;gap:2px;height:8px;margin-top:12px}.cbar i{border-radius:4px}.cbar em{position:absolute;top:-5px;width:4px;height:18px;border-radius:2px;background:var(--n9);transform:translateX(-50%);box-shadow:0 0 0 2px #fff}
 .cyc.none{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border-left:6px solid var(--n2);font:inherit;color:inherit;cursor:pointer}.cyc.none p{margin:4px 0 0}.cyc.none>svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
 h2.sh{display:flex;align-items:center;gap:8px;margin-top:20px}h2.sh span{font:700 13px Inter,sans-serif;background:var(--p);color:#fff;border-radius:99px;padding:2px 9px}h2.sh.done span{background:var(--n6)}
@@ -427,13 +428,19 @@ const timeOf=s=>S.tov[s]||S.times[dow(s)]||'19:00';
 const isDone=(s,i)=>!!(S.done[s]&&S.done[s][i]);
 const allDone=(s,d)=>d.items.length>0&&d.items.every((_,i)=>isDone(s,i));
 function focus(){const t=todayS();for(let i=0;i<28;i++){const s=add(t,i);const d=getDay(s);if(d.pre)continue;if(d.post)return t;if(!isRest(d)&&!allDone(s,d))return s}return t}
+function mig(){if(!Array.isArray(S.reg))S.reg=(S.per||[]).map(x=>({s:x,e:''}));if(S.cv!==2){S.cv=2;S.clen=24;S.plen=7}S.reg.sort((a,b)=>a.s<b.s?-1:1);S.per=S.reg.map(r=>r.s)}
+function cLen(){const st=S.reg.map(r=>r.s),df=[];for(let i=1;i<st.length;i++){const x=diff(st[i-1],st[i]);if(x>=15&&x<=45)df.push(x)}const u=df.slice(-3);return u.length?{v:Math.round(u.reduce((a,b)=>a+b,0)/u.length),n:u.length}:{v:S.clen||24,n:0}}
+function pLen(){const u=S.reg.filter(r=>r.e).map(r=>diff(r.s,r.e)+1).filter(x=>x>=1&&x<=12).slice(-3);return u.length?{v:Math.round(u.reduce((a,b)=>a+b,0)/u.length),n:u.length}:{v:S.plen||7,n:0}}
 function cyc(s){
- const ps=S.per.filter(p=>p<=s).sort();const st=ps[ps.length-1];if(!st)return null;
- const L=S.clen||31,raw=diff(st,s)+1,d=((raw-1)%L)+1,ov=L-14;
- const ph=d<=7?'Regla':d<ov-1?'Folicular':d<=ov?'Ovulación':'Lútea';
- return{d,ph,pred:raw>L};
+ if(!Array.isArray(S.reg))mig();const rs=S.reg.filter(r=>r.s<=s);const r=rs[rs.length-1];if(!r)return null;
+ const L=cLen().v,P=pLen().v,raw=diff(r.s,s)+1,pred=raw>L,d=((raw-1)%L)+1,ov=Math.max(P+2,L-14);
+ const inP=pred?d<=P:(r.e?s<=r.e:raw<=P);
+ const ph=inP?'Regla':d<ov-1?'Folicular':d<=ov+1?'Ovulación':'Lútea';
+ return{d,ph,pred,L,P,ov,next:add(r.s,L*Math.ceil(raw/L)+(raw%L===0?0:0)),open:!r.e&&!pred&&raw<=P+4,r};
 }
-function nextPer(s){const ps=S.per.slice().sort();let p=ps[ps.length-1];const L=S.clen||31;while(p<=s)p=add(p,L);return p}
+function nextPer(s){const c=cyc(s);return c?c.next:null}
+function perStart(v){mig();const c=cyc(v);if(c&&!c.pred&&diff(c.r.s,v)<10){c.r.s=v}else S.reg.push({s:v,e:''});mig();save()}
+function perEnd(v){mig();const r=S.reg.filter(x=>x.s<=v).pop();if(r)r.e=v;save()}
 
 // Render
 function tabs(){
@@ -482,9 +489,9 @@ function tip(k){return S.tips[k]?'':`<div class="tipc"><span>${IC.info}</span><p
 const PHT={'Regla':'Entrena según cómo te encuentres. Los días 1–2, si hay dolor o cansancio, plan B: técnica suave y sin multipresa.','Folicular':'Tu mejor fase para apretar: proyecto, multipresa y fuerza.','Ovulación':'Buena fuerza, pero calienta bien y cuida los saltos: hay más laxitud en las articulaciones.','Lútea':'Prioriza técnica y volumen. Si notas cansancio o hinchazón, baja un punto la intensidad.'};
 const PHC={'Regla':'#C8102E','Folicular':'#00C4C8','Ovulación':'#6100C8','Lútea':'#9B5CF0'};
 function cycCard(s){const c=cyc(s);
- if(!c)return `<button class="card cyc none" data-a="tab" data-v="pro"><div><b>¿En qué fase del ciclo estás?</b><p>Apunta el primer día de tu última regla en Perfil y aquí verás tu fase cada día.</p></div>${IC.r}</button>`;
- const L=S.clen||31,ov=L-14,seg=[['Regla',0,Math.min(7,L)],['Folicular',7,ov-2],['Ovulación',ov-2,ov],['Lútea',ov,L]];
- return `<div class="card cyc" style="--pc:${PHC[c.ph]}"><div class="ct"><span class="dot" style="background:${PHC[c.ph]}"></span><b>Fase ${c.ph==='Regla'?'de regla':c.ph==='Ovulación'?'de ovulación':lc(c.ph)}</b><span class="cd2">Día ${c.d} de ${L}${c.pred?' · previsto':''}</span></div><div class="cbar">${seg.map(x=>`<i style="flex:${Math.max(1,x[2]-x[1])};background:${PHC[x[0]]}${x[0]===c.ph?'':';opacity:.25'}"></i>`).join('')}<em style="left:${(c.d-.5)/L*100}%"></em></div><p>${esc(PHT[c.ph])}</p></div>`}
+ if(!c)return `<button class="card cyc none" data-a="tab" data-v="pro"><div><b>¿En qué fase del ciclo estás?</b><p>Apunta cuándo empezó y acabó tu última regla en Perfil y aquí verás tu fase cada día.</p></div>${IC.r}</button>`;
+ const L=c.L,ov=c.ov,P=c.P,seg=[['Regla',0,P],['Folicular',P,ov-2],['Ovulación',ov-2,ov+1],['Lútea',ov+1,L]].filter(x=>x[2]>x[1]),t=todayS(),dn=diff(t,c.next),isT=s===t;
+ return `<div class="card cyc" style="--pc:${PHC[c.ph]}"><div class="ct"><span class="dot" style="background:${PHC[c.ph]}"></span><b>Fase ${c.ph==='Regla'?'de regla':c.ph==='Ovulación'?'de ovulación':lc(c.ph)}</b><span class="cd2">Día ${c.d} de ${L}${c.pred?' · estimado':''}</span></div><div class="cbar">${seg.map(x=>`<i style="flex:${Math.max(1,x[2]-x[1])};background:${PHC[x[0]]}${x[0]===c.ph?'':';opacity:.25'}"></i>`).join('')}<em style="left:${(c.d-.5)/L*100}%"></em></div><p>${esc(PHT[c.ph])}</p><p class="nx">${c.ph==='Regla'?(c.pred?'Según tus fechas te tocaría la regla (día '+c.d+'). Si te ha venido, márcalo.':c.open?'Regla en curso · día '+c.d:'Regla · día '+c.d):'Próxima regla ≈ <b>'+esc(lc(fmt(c.next)))+'</b>'+(isT&&dn>=0?' · '+(dn===0?'hoy':dn===1?'mañana':'en '+dn+' días'):'')}</p><div class="acts a1">${c.open?`<button class="btn g" data-a="pend" data-v="${s}">${isT?'Se me ha ido hoy':'Terminó este día'}</button>`:''}${c.ph!=='Regla'||c.pred?`<button class="btn g" data-a="pst" data-v="${s}">${isT?'Me ha venido hoy':'Me vino este día'}</button>`:''}</div></div>`}
 function hoy(){
  const t=todayS(),f=focus(),s=V.hd||f,d=getDay(s),c=cyc(s),w=weekOf(s);
  let h=`<div class="eye"><span class="brand"><img src="logo.png" alt="">${S.prof.alias?'Hola, '+esc(S.prof.alias):'Mi escalada'}</span>${syncHtml()}</div><h1>${esc(d.t)}</h1>`;
@@ -680,7 +687,7 @@ function com(){
  h+=`<h2>Checklist del día</h2><div class="card"><div class="cnt"><div><b>Fruta y verdura</b><br><span style="color:#55595C;font-size:14px">5 raciones</span></div>${pips('f',5,F.f||0,s)}</div><div class="cnt"><b>Creatina 3 g</b><button class="tg ${F.c?'on':''}" data-a="ft" data-v="${s}" data-k="c" aria-pressed="${!!F.c}" aria-label="Creatina"></button></div><div class="cnt"><b>Agua 2–2,5 l</b><button class="tg ${F.a?'on':''}" data-a="ft" data-v="${s}" data-k="a" aria-pressed="${!!F.a}" aria-label="Agua"></button></div></div>`;
  h+=`<div class="note p"><b>Café:</b> sin problema, pero al menos 1 h separado de las comidas con legumbre, ternera o marisco, sobre todo con la regla. La fruta con vitamina C de esas comidas ayuda a absorber su hierro.</div>`;
  const np=S.per.length?nextPer(s):null;
- h+=`<h2>Ciclo</h2><div class="card"><p>${np?`Próxima regla prevista: <b>${esc(fmt(np))}</b>. Ciclo de ${S.clen} días.`:'Apunta el primer día de tu última regla: ve a ese día con las flechas de arriba y toca el botón.'}</p><div class="acts">${V.perOk?`<button class="btn s" data-a="per" data-v="${s}">Confirmar: empezó el ${esc(fmtS(s))}</button><button class="btn g" data-a="pern">Cancelar</button>`:`<button class="btn o" data-a="pery">Me ha venido este día</button>`}</div></div>`;
+ h+=`<h2>Ciclo</h2><div class="card"><p>${np?`Próxima regla prevista: <b>${esc(fmt(np))}</b>. Ciclo de unos ${cLen().v} días.`:'Apunta el primer día de tu última regla: ve a ese día con las flechas de arriba y toca el botón.'}</p><div class="acts">${V.perOk?`<button class="btn s" data-a="per" data-v="${s}">Confirmar: empezó el ${esc(fmtS(s))}</button><button class="btn g" data-a="pern">Cancelar</button>`:`<button class="btn o" data-a="pery">Me ha venido este día</button>`}</div></div>`;
  return h;
 }
 const CATS=[['Azul','#2F6BFF'],['Rojo 1–2','#F4A3A5'],['Rojo 3+','#E5484D'],['Negro','#181A1B']];
@@ -690,10 +697,14 @@ function pro(){
  const t=todayS(),cw=Math.min(12,Math.max(1,weekOf(t))),sends=S.climbs.filter(x=>x.r!=='int');
  const r3=4+sends.filter(x=>x.c==='rojo'&&x.b>=3).length,wk=sends.filter(x=>weekOf(x.d)===cw).length,fl=sends.filter(x=>x.r==='flash').length;
  const best=sends.slice().sort((a,b)=>rank(b)-rank(a))[0];
- const P=S.prof,lp=S.per.slice().sort().pop(),c=cyc(t);
+ const P=S.prof,c=cyc(t);
  let h=`<div class="eye"><span>Semana ${cw} de 12</span>${syncHtml()}</div><h1>Perfil</h1>`+tip('pro');
  h+=`<div class="card ph"><div class="av">${P.av?`<img src="${P.av}" alt="">`:`<img src="logo.png" alt="">`}</div><div><b>${esc(P.alias||'Sin alias')}</b><span>${P.nivel?'Nivel: '+esc(P.nivel):'Escaladora'}</span></div><button class="btn g" data-a="prof">${IC.pen}Editar perfil</button></div>`;
- h+=`<div class="pdata"><div><span>Peso</span><b>${S.bw?esc(S.bw)+' kg':'—'}</b></div><div><span>Altura</span><b>${P.alt?esc(P.alt)+' cm':'—'}</b></div><div><span>Edad</span><b>${P.edad?esc(P.edad):'—'}</b></div><div><span>Ciclo</span><b>${esc(S.clen)} días</b></div><div class="w2"><span>Última regla</span><b>${lp?esc(fmt(lp)):'Sin apuntar'}${c?` · hoy día ${c.d}, ${esc(lc(c.ph))}`:''}</b></div></div>`;
+ h+=`<div class="pdata"><div><span>Peso</span><b>${S.bw?esc(S.bw)+' kg':'—'}</b></div><div><span>Altura</span><b>${P.alt?esc(P.alt)+' cm':'—'}</b></div><div class="w2"><span>Edad</span><b>${P.edad?esc(P.edad):'—'}</b></div></div>`;
+ const CL=cLen(),PL=pLen(),RG=S.reg.map((r,i)=>[r,i]).reverse().slice(0,6);
+ h+=`<h2>Tu regla</h2><div class="card">${c?`<p style="margin:0 0 4px"><b>Hoy: día ${c.d}, fase ${c.ph==='Regla'?'de regla':lc(c.ph)}.</b></p>`:''}<p style="color:#55595C;font-size:15px;margin:0 0 12px">Ciclo de unos <b>${CL.v} días</b> y regla de unos <b>${PL.v} días</b>. ${CL.n?'Calculado con tus últimas reglas.':'Es tu estimación: cuantas más reglas apuntes, más afinado.'}</p>
+ <div class="acts a1" style="margin:0 0 12px">${c&&c.open?`<button class="btn" data-a="pend" data-v="${t}">Se me ha ido hoy</button>`:`<button class="btn" data-a="pst" data-v="${t}">Me ha venido hoy</button>`}<button class="btn g" data-a="radd">${IC.add}Añadir otra</button></div>
+ ${RG.length?RG.map(([r,i])=>`<div class="log"><span class="dot" style="background:#C8102E;width:12px;height:12px"></span><div><b>${esc(fmtS(r.s))}${r.e?' – '+esc(fmtS(r.e)):''}</b><br><span>${r.e?(diff(r.s,r.e)+1)+' días':'Sin fecha de fin'}</span></div><button class="x" data-a="redit" data-v="${i}" aria-label="Editar">${IC.pen}</button><button class="x" data-a="rdel" data-v="${i}" aria-label="Borrar">×</button></div>`).join(''):'<p class="empty">Aún no has apuntado ninguna regla.</p>'}</div>`;
  h+=`<h2 class="big2">${IC.chart}Tu progreso</h2>`;
  h+=`<div class="tiles"><div class="tile d"><b>${r3}</b><span>Rojos de 3+ barras (4 de partida)</span></div><div class="tile"><b>${wk}</b><span>Encadenados esta semana</span></div><div class="tile"><b style="font-size:22px">${best?esc(best.c.charAt(0).toUpperCase()+best.c.slice(1))+' · '+best.b+' b.':'—'}</b><span>Tu mejor encadenado</span></div><div class="tile"><b>${fl}</b><span>Flashes</span></div></div>`;
  const wm=Math.max(4,cw),weeks=Array.from({length:wm},(_,i)=>i+1);
@@ -717,9 +728,10 @@ function sheet(){
   const name=ex?XT[ex.ty][0]+' (extra)':d.t,ds=Array.from({length:14},(_,i)=>add(t,i-2)).filter(x=>ex||(x>=START&&x<=END));
   const tg=getDay(q.to),swap=!ex&&q.to!==q.s&&!isRest(tg);
   L.innerHTML=`<div class="ov" data-a="close"><div class="sheet" role="dialog" aria-label="Mover sesión"><div class="eye"><span>${esc(fmt(q.s))} · ${esc(ex?ex.t:timeOf(q.s))}</span><button class="xb" data-a="close" aria-label="Cerrar">${IC.x}</button></div><h2>Mover ${esc(lc(name))}</h2><div class="lab">Día</div><div class="dch">${ds.map(x=>`<button class="${x===q.to?'on':''}" data-a="mvto" data-v="${x}"><span>${DS[dow(x)]}</span><b>${pd(x).getDate()}</b>${x===q.s?'<i></i>':''}</button>`).join('')}</div><label style="display:block"><span class="lab" style="display:block">Hora</span><input type="time" id="mvt" value="${esc(q.tm)}"></label>${swap?`<div class="note">Ese día tenías <b>${esc(lc(tg.t))}</b>: pasará al ${esc(lc(fmt(q.s)))}. Los dos días se intercambian.</div>`:''}<button class="btn full" data-a="mvsave">Guardar cambio</button><button class="btn g full" data-a="goday" data-v="${q.s}">Ver el día completo</button></div></div>`;return}
+ if(V.sheet.type==='per'){const q=V.sheet;L.innerHTML=`<div class="ov" data-a="close"><div class="sheet" role="dialog" aria-label="Regla"><div class="eye"><span>Tu regla</span><button class="xb" data-a="close" aria-label="Cerrar">${IC.x}</button></div><h2>${q.i>=0?'Editar regla':'Añadir regla'}</h2><div class="pf"><label><span class="lab">Empezó</span><input type="date" id="rs" value="${esc(q.s)}"></label><label><span class="lab">Acabó</span><input type="date" id="re" value="${esc(q.e)}"></label><p class="w2" style="margin:0;font-size:13px;color:#55595C">Si aún la tienes, deja «Acabó» vacío.</p></div>${q.err?`<div class="note">${esc(q.err)}</div>`:''}<button class="btn full" data-a="rsave">Guardar</button><button class="btn o full" data-a="close">Cancelar</button></div></div>`;return}
  if(V.sheet.type==='prof'){const p=V.sheet.p;const av=p.av?`<img src="${p.av}" alt="">`:`<span>${esc((p.alias||'?').charAt(0).toUpperCase())}</span>`;
   L.innerHTML=`<div class="ov" data-a="close"><div class="sheet" role="dialog" aria-label="Editar perfil"><div class="eye"><span>Tu perfil</span><button class="xb" data-a="close" aria-label="Cerrar">${IC.x}</button></div><h2>Editar perfil</h2><div class="avr"><div class="av big">${av}</div><div class="acts" style="margin:0"><label class="btn g" style="position:relative">${p.av?'Cambiar foto':'Añadir foto'}<input type="file" accept="image/*" data-f="av" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>${p.av?'<button class="btn o" data-a="avdel">Quitar foto</button>':''}</div></div>
-  <div class="pf"><label class="w2"><span class="lab">Alias</span><input data-p="alias" value="${esc(p.alias)}" placeholder="Cómo quieres que te llame" maxlength="24"></label><label><span class="lab">Peso (kg)</span><input data-p="bw" inputmode="decimal" value="${esc(p.bw)}"></label><label><span class="lab">Altura (cm)</span><input data-p="alt" inputmode="numeric" value="${esc(p.alt)}"></label><label><span class="lab">Edad</span><input data-p="edad" inputmode="numeric" value="${esc(p.edad)}"></label><label><span class="lab">Nivel máximo</span><input data-p="nivel" value="${esc(p.nivel)}" placeholder="Ej.: rojo 2 barras"></label><label><span class="lab">Duración del ciclo (días)</span><input data-p="clen" inputmode="numeric" value="${esc(p.clen)}"></label><label><span class="lab">Primer día de tu última regla</span><input type="date" data-p="per" value="${esc(p.per)}"></label></div>
+  <div class="pf"><label class="w2"><span class="lab">Alias</span><input data-p="alias" value="${esc(p.alias)}" placeholder="Cómo quieres que te llame" maxlength="24"></label><label><span class="lab">Peso (kg)</span><input data-p="bw" inputmode="decimal" value="${esc(p.bw)}"></label><label><span class="lab">Altura (cm)</span><input data-p="alt" inputmode="numeric" value="${esc(p.alt)}"></label><label><span class="lab">Edad</span><input data-p="edad" inputmode="numeric" value="${esc(p.edad)}"></label><label><span class="lab">Nivel máximo</span><input data-p="nivel" value="${esc(p.nivel)}" placeholder="Ej.: rojo 2 barras"></label><label><span class="lab">Ciclo aprox. (días)</span><input data-p="clen" inputmode="numeric" value="${esc(p.clen)}"></label><label><span class="lab">Regla aprox. (días)</span><input data-p="plen" inputmode="numeric" value="${esc(p.plen)}"></label><p class="w2" style="margin:0;font-size:13px;color:#55595C">Solo se usan hasta que apuntes reglas: luego se calculan solas. Las fechas de cada regla se apuntan en Perfil → Tu regla.</p></div>
   <button class="btn full" data-a="psave">Guardar</button><button class="btn o full" data-a="close">Cancelar</button></div></div>`;return}
  if(V.sheet.type==='ask'){const q=V.sheet;L.innerHTML=`<div class="ov" data-a="close"><div class="sheet" role="alertdialog" aria-label="${esc(q.title)}"><h2 style="margin-top:4px">${esc(q.title)}</h2><p style="margin:6px 0 16px;color:#3A3D3F">${esc(q.body)}</p><div class="acts a1" style="margin:0"><button class="btn g" data-a="close">Cancelar</button><button class="btn d" data-a="askok">${IC.del}${esc(q.ok)}</button></div></div></div>`;return}
  if(V.sheet.type==='xdelc'){const e=exOf(V.sheet.s).find(x=>x.id===V.sheet.k);if(!e){V.sheet=null;L.innerHTML='';return}const r=recFor(V.sheet.s,e.ty,e.min,e.t);
@@ -733,7 +745,7 @@ function sheet(){
   L.innerHTML=`<div class="ov" data-a="close"><div class="sheet" role="dialog" aria-label="Cambiar hora"><h2>Hora del ${esc(lc(fmt(s)))}</h2><input type="time" id="tin" value="${esc(timeOf(s))}"><button class="btn full" data-a="tset" data-v="day">Solo este día</button><button class="btn g full" data-a="tset" data-v="all">Todos los ${esc(lc(DN[dw]))}${dw===5||dw===6?'s':dw<5?'':'s'}</button>${S.tov[s]?'<button class="btn o full" data-a="tset" data-v="clr">Volver a mi horario habitual</button>':''}<button class="btn o full" data-a="close">Cancelar</button></div></div>`}
 }
 function render(){
- tabs();
+ mig();tabs();
  const M=document.getElementById('main');
  M.innerHTML=V.tab==='hoy'?hoy():V.tab==='sem'?sem():V.tab==='reg'?reg():V.tab==='com'?com():pro();
  sheet();
@@ -813,11 +825,11 @@ document.addEventListener('click',e=>{
    save();const wk=x=>add(x,-dow(x)),W=[...new Set([wk(q.s),wk(q.to)])];V.adapt=[];W.forEach(w0=>weekWarn(w0).forEach(x=>V.adapt.push(x)));
    [q.s,q.to].forEach(x=>{exOf(x).filter(e=>e.ty==='esc').forEach(e=>{const r=recFor(x,'esc',e.min,e.t);if(r.soft&&e.hard){e.hard=false;V.adapt.push('La escalada extra del '+lc(fmt(x))+' pasa a técnica suave por el cambio.')}})});
    if(!V.adapt.length)V.adapt=['Todo encaja: no hay días duros seguidos ni tres días de escalada seguidos.'];save();showUndo('Sesión movida',snap);break}
-  case 'prof':{const lp=S.per.slice().sort().pop()||'';V.sheet={type:'prof',p:Object.assign({},S.prof,{bw:S.bw,clen:S.clen,per:lp})};sheet();return}
+  case 'prof':{V.sheet={type:'prof',p:Object.assign({},S.prof,{bw:S.bw,clen:S.clen,plen:S.plen||7})};sheet();return}
   case 'avdel':V.sheet.p.av='';sheet();return;
   case 'psave':{const p=V.sheet.p;document.querySelectorAll('[data-p]').forEach(i=>{p[i.dataset.p]=i.value.trim()});
-   S.prof={alias:p.alias,av:p.av,alt:p.alt,edad:p.edad,nivel:p.nivel};const bw=parseFloat(String(p.bw).replace(',','.'));if(bw>0)S.bw=bw;const cl=parseInt(p.clen);if(cl>=20&&cl<=45)S.clen=cl;
-   if(p.per&&!S.per.includes(p.per)){S.per.push(p.per);S.per.sort()}V.sheet=null;sheet();save();break}
+   S.prof={alias:p.alias,av:p.av,alt:p.alt,edad:p.edad,nivel:p.nivel};const bw=parseFloat(String(p.bw).replace(',','.'));if(bw>0)S.bw=bw;const cl=parseInt(p.clen);if(cl>=15&&cl<=45)S.clen=cl;const pl=parseInt(p.plen);if(pl>=1&&pl<=12)S.plen=pl;
+   V.sheet=null;sheet();save();break}
   case 'goday':V.hd=v;V.tab='hoy';window.scrollTo(0,0);break;
   case 'ck':{S.done[v]=S.done[v]||{};S.done[v][k]=!S.done[v][k];save();break}
   case 'flex':S.flex[v]=!S.flex[v];save();break;
@@ -842,7 +854,14 @@ document.addEventListener('click',e=>{
   case 'exp':{try{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='mi-escalada-'+todayS()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);V.impMsg='Copia exportada.'}catch(err){V.impMsg='No se pudo exportar.'}break}
   case 'pery':V.perOk=true;break;
   case 'pern':V.perOk=false;break;
-  case 'per':if(!S.per.includes(v))S.per.push(v);S.per.sort();V.perOk=false;save();break;
+  case 'per':perStart(v);V.perOk=false;break;
+  case 'pst':{const sn=JSON.stringify(S);perStart(v);showUndo('Regla apuntada: empezó '+lc(fmt(v)),sn);break}
+  case 'pend':{const sn=JSON.stringify(S);perEnd(v);showUndo('Regla apuntada: terminó '+lc(fmt(v)),sn);break}
+  case 'radd':{const t=todayS();V.sheet={type:'per',i:-1,s:t,e:''};sheet();return}
+  case 'redit':{const r=S.reg[Number(v)];V.sheet={type:'per',i:Number(v),s:r.s,e:r.e};sheet();return}
+  case 'rdel':{const i=Number(v),r=S.reg[i];ask('¿Segura que quieres borrar esta regla?','La del '+lc(fmt(r.s))+'. La app volverá a calcular tus fases sin ella.','Borrar',()=>{S.reg.splice(i,1);mig()},'Regla borrada');return}
+  case 'rsave':{const a=document.getElementById('rs').value,b=document.getElementById('re').value,q=V.sheet;if(!a){return}if(b&&b<a){V.sheet.err='El final no puede ser antes del inicio.';V.sheet.s=a;V.sheet.e=b;sheet();return}
+   if(q.i>=0)S.reg[q.i]={s:a,e:b};else S.reg.push({s:a,e:b});mig();V.sheet=null;sheet();save();break}
   case 'time':V.sheet={type:'time',s:v};sheet();return;
   case 'meal':V.sheet={type:'meal',s:v,j:k};sheet();return;
   case 'mset':{const sh=V.sheet;let t=v==='txt'?((document.getElementById('min')||{}).value||'').trim():sh.opts[Number(v)];if(!t)return;S.meal=S.meal||{};S.meal[sh.s]=S.meal[sh.s]||{};S.meal[sh.s][sh.j]=t.slice(0,160);if(S.ate&&S.ate[sh.s])delete S.ate[sh.s][sh.j];V.sheet=null;save();break}
@@ -907,6 +926,6 @@ render();
 })();
 }
 </script>
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl){rl=true;location.reload()}});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{}))}</script>
 </body>
 </html>
