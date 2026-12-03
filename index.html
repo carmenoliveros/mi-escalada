@@ -497,7 +497,7 @@ function itemHtml(s,it,i){
  return `<div class="card it ${on?'on':''}${how?' hc':''}">${chev}<button class="ck" data-a="ck" data-v="${s}" data-k="${i}" aria-pressed="${on}" aria-label="Marcar como hecho">${IC.ck}</button><div><div class="im"><span class="dot" style="background:${ty[1]}"></span>${esc(it[1])} · ${it[3]} min</div><p>${esc(it[2])}</p>${acts?`<div class="acts">${acts}</div>`:''}</div>${open&&how?`<div class="how" style="grid-column:1/-1">${how}</div>`:''}</div>`;
 }
 function dayBar(s,a,sub,lim){const t=todayS(),rel=s===t?'Hoy':s===add(t,1)?'Mañana':s===add(t,-1)?'Ayer':'';
- return `<div class="dbar"><button class="ib" data-a="${a}" data-v="${add(s,-1)}" aria-label="Día anterior">${IC.l}</button><div class="dmid">${rel?`<span class="rel">${rel}</span>`:''}<b>${esc(DN[dow(s)])} ${pd(s).getDate()} ${esc(MN[pd(s).getMonth()])}</b>${sub?`<span class="sub">${sub}</span>`:''}${s!==t?`<button data-a="${a}" data-v="">Ir a hoy</button>`:''}</div><button class="ib" data-a="${a}" data-v="${add(s,1)}" aria-label="Día siguiente" ${lim&&s>=t?'disabled':''}>${IC.r}</button></div>`}
+ return `<div class="dbar"><button class="ib" data-a="${a}" data-v="${add(s,-1)}" aria-label="Día anterior">${IC.l}</button><div class="dmid"><b>${esc(DN[dow(s)])} ${pd(s).getDate()} ${esc(MN[pd(s).getMonth()])}</b>${sub?`<span class="sub">${sub}</span>`:''}</div><button class="ib" data-a="${a}" data-v="${add(s,1)}" aria-label="Día siguiente" ${lim&&s>=t?'disabled':''}>${IC.r}</button></div>`}
 const TIPS={hoy:'Aquí tienes todo lo de este día. Toca el círculo para marcar algo como hecho, la flecha para ver cómo se hace y «Hora» para cambiar cuándo entrenas. Con las flechas de arriba pasas de día.',
  sem:'En Lista ves la semana entera: arrastra ≡ sobre otro día para cambiarlos. En 1 día y 2 días ves tu agenda por horas: toca una sesión para moverla de día o de hora y la app reajusta la semana.',
  reg:'Apunta cada bloque que escales (color, barras y si lo encadenaste) y tus colgadas en la multipresa. Con eso se calcula tu progreso en Perfil.',
@@ -529,10 +529,10 @@ function missCard(t){const M=missed(t),q=M.find(d=>!S.miss[d]);let h='';
   h+=`<div class="card adv"><b>Qué hacer esta semana</b><p class="sm">${A.length} ${A.length===1?'sesión perdida':'sesiones perdidas'} en los últimos 7 días: ${A.map(d=>esc(DS[dow(d)])+' ('+esc((S.miss[d].r==='dolor'?'dolor de '+MZ[S.miss[d].z].toLowerCase():MR[S.miss[d].r].toLowerCase()))+')').join(', ')}.</p><ul>${keys.map(k=>`<li>${esc(ADV[k]||ADV.otro)}</li>`).join('')}${pain.length?`<li>${pain.length>=2?'<b>Es la segunda vez que el dolor te para esta semana: coméntalo con tu fisio antes de volver a cargar.</b>':'Si el dolor dura más de una semana, va a más o se va al brazo, coméntalo con tu fisio.'}</li>`:''}</ul><div class="acts a1"><button class="btn g" data-a="madv" data-v="${last}">Entendido</button><button class="btn g" data-a="tab" data-v="sem">Reorganizar la semana</button></div></div>`}
  return h}
 function hoy(){
- const t=todayS(),f=focus(),s=V.hd||f,d=getDay(s),c=cyc(s),w=weekOf(s);
+ const t=todayS(),f=focus(),s=V.hd||t,d=getDay(s),c=cyc(s),w=weekOf(s);
  let h=`<div class="eye"><span class="brand"><img src="logo.png" alt="">${S.prof.alias?'Hola, '+esc(S.prof.alias):'Mi escalada'}</span>${syncHtml()}</div><h1>${esc(d.t)}</h1>`;
  const lbl=s===t?'Hoy':s===add(t,1)?'Mañana':fmt(s);
- h+=dayBar(s,'hd',s!==f&&f!==t?'<button class="lnk" data-a="hd" data-v="'+f+'">Ir a lo próximo</button>':'');h+=tip('hoy');
+ h+=dayBar(s,'hd','');h+=tip('hoy');
  if(!V.hd&&s!==t){const td=getDay(t);if(!td.pre&&!td.post)h+=`<div class="note p"><b>Hoy, ${esc(lc(td.t))}.</b> ${isRest(td)?'Toca descansar. Lo siguiente que tienes es esto:':'Ya lo tienes hecho. Lo siguiente es esto:'}</div>`}
  if(d.pre){return h+`<div class="card"><p>Tu plan empieza el lunes 30 de noviembre.</p></div>`}
  if(d.post){return h+`<div class="card"><p>Has terminado las 12 semanas. Mira tu evolución en Progreso.</p></div>`}
